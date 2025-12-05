@@ -865,6 +865,1062 @@ Text is shifted to the right by approximately 5 pixels, making it difficult to r
             "expected_assessment": "Ready for Review",
             "expected_labels": ["kind/bug", "ai:bug-triage:low-webconsole"],
         },
+        {
+            "title": "[TEST] Scenario 8: Bootstrap Ignition Fetch Failure",
+            "body": """**Describe the bug**
+The bootstrap node is unable to retrieve its Ignition configuration during the initial cluster provisioning on Bare Metal. The machine-config-daemon-firstboot service fails, preventing the node from joining the cluster.
+
+**Version**
+OKD 4.16.0-0.okd-2024-06-10-234567
+
+**Steps to Reproduce**
+1. Initiate IPI installation on Bare Metal
+2. Wait for bootstrap node to boot
+3. Observe failure in console logs
+
+**Expected behavior**
+Bootstrap node should fetch ignition config and provision successfully.
+
+**Actual behavior**
+Bootstrap fails with 404 errors when reaching the internal web server.
+
+**Environment**
+- Platform: Bare Metal IPI
+- Network: Dual stack IPv4/IPv6
+
+**Logs/Error Messages**
+```
+Failed Units: 1 machine-config-daemon-firstboot.service
+GET [https://api.mycluster.example.com:22623/config/master](https://api.mycluster.example.com:22623/config/master): 404 Not Found
+Error: failed to fetch ignition config: resource not found
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 8: Bootstrap Ignition Failure - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-installation"],
+        },
+        {
+            "title": "[TEST] Scenario 9: OLM Operator Dependency Failure",
+            "body": """**Describe the bug**
+Unable to install the Elasticsearch Operator. The Operator Lifecycle Manager (OLM) reports unsatisfied constraints regarding a specific version dependency that is missing from the catalog.
+
+**Version**
+OKD 4.17.0-0.okd-2024-09-01-345678
+
+**Steps to Reproduce**
+1. Navigate to OperatorHub
+2. Select Elasticsearch Operator
+3. Click Install
+4. Check Subscription status
+
+**Expected behavior**
+Operator should install along with its dependencies.
+
+**Actual behavior**
+Installation hangs in "Pending" state. Subscription status shows dependency resolution failure.
+
+**Logs/Error Messages**
+```
+install plan implementation failed: [subscription "elasticsearch-operator" requires "elasticsearch-operator.v5.0.0" but it is not available]
+constraints not satisfiable: no operators found in package elasticsearch-operator in the catalog referenced by subscription
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 9: OLM Dependency Failure - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-coreapi"],
+        },
+        {
+            "title": "[TEST] Scenario 10: Node Degraded / MachineConfig Drift",
+            "body": """**Describe the bug**
+Worker node 'worker-1' has entered a Degraded state. The Machine Config Operator reports a content mismatch for a managed file, indicating configuration drift.
+
+**Version**
+OKD 4.15.0-0.okd-2024-03-15-123456
+
+**Steps to Reproduce**
+1. Check node status: `oc get nodes`
+2. Check MachineConfigPool status: `oc get mcp`
+3. Describe the degraded node
+
+**Expected behavior**
+Node should be Ready and MachineConfigPool should be Updated.
+
+**Actual behavior**
+Node is Ready,SchedulingDisabled,Degraded.
+
+**Logs/Error Messages**
+```
+Node worker-1 is reporting: "content mismatch for file \"/etc/mco-test-file\""
+Reason: 1 nodes are reporting degraded status on sync
+Status: True
+Type: NodeDegraded
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 10: Node Degraded Drift - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-coreapi"],
+        },
+        {
+            "title": "[TEST] Scenario 11: Etcd Cluster Quorum Loss",
+            "body": """**Describe the bug**
+The Etcd cluster has lost quorum and is rejecting all write operations. The API server is effectively read-only or failing requests. Logs indicate the database space has been exceeded.
+
+**Version**
+OKD 4.16.0-0.okd-2024-06-10-234567
+
+**Steps to Reproduce**
+1. Run a high volume of configmap creations/deletions
+2. Observe API server 503 errors
+3. Check etcd pod logs
+
+**Expected behavior**
+Etcd should compact and defragment automatically to prevent quota exhaustion.
+
+**Actual behavior**
+Etcd hits storage limit and stops processing raft messages.
+
+**Logs/Error Messages**
+```
+etcdserver: mvcc: database space exceeded
+applying raft message exceeded backend quota
+health check for peer 238e55c325f89998 failed: context deadline exceeded
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 11: Etcd Quorum Loss - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:critical-coreapi"],
+        },
+        {
+            "title": "[TEST] Scenario 12: OVN CNI Version Mismatch",
+            "body": """**Describe the bug**
+Pods are failing to start on multiple nodes with network sandbox errors. It appears there is a version mismatch between the CNI configuration and the installed CNI plugin binary.
+
+**Version**
+OKD 4.17.0-0.okd-2024-09-01-345678
+
+**Steps to Reproduce**
+1. Schedule a new pod on worker-2
+2. Watch pod status change to ContainerCreating -> Error
+
+**Expected behavior**
+Pod should obtain an IP address and start.
+
+**Actual behavior**
+Pod stays in ContainerCreating or Error state.
+
+**Logs/Error Messages**
+```
+incompatible CNI versions; config is "1.0.0", plugin supports ["0.1.0" "0.2.0"]
+Failed to destroy network for sandbox "bbc85f891eaf060c5a879e27bba9b6b06450210161dfdecfbb2732959fb6500a": invalid version "": the version is empty
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 12: OVN CNI Mismatch - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-networking"],
+        },
+        {
+            "title": "[TEST] Scenario 13: vSphere CSI Volume Attachment Failure",
+            "body": """**Describe the bug**
+StatefulSet pods are stuck in ContainerCreating state. The vSphere CSI driver fails to attach the Persistent Volume to the node, reporting that the volume attachment is being deleted or locked.
+
+**Version**
+OKD 4.16.0-0.okd-2024-06-10-234567
+
+**Steps to Reproduce**
+1. Deploy a StatefulSet with 3 replicas using vSphere storage class
+2. Delete one pod to trigger a reschedule
+3. Watch the new pod status
+
+**Expected behavior**
+Volume should detach from the old node and attach to the new node successfully.
+
+**Actual behavior**
+Pod remains in ContainerCreating. Events show FailedAttachVolume.
+
+**Logs/Error Messages**
+```
+Warning FailedAttachVolume 2m (x10 over 5m) attachdetach-controller AttachVolume.Attach failed for volume "pvc-1234-abcd" : volume attachment is being deleted
+Error: fault: "(vim.fault.GenericVmConfigFault) { ... msg = 'The virtual machine is locked by another task.' }"
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 13: vSphere CSI Attachment - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-storage"],
+        },
+        {
+            "title": "[TEST] Scenario 14: Private Registry ImagePullBackOff (x509)",
+            "body": """**Describe the bug**
+Deployments cannot pull images from our internal private registry. Kubelet reports an x509 certificate error, indicating the CA is not trusted by the node.
+
+**Version**
+OKD 4.17.0-0.okd-2024-09-01-345678
+
+**Steps to Reproduce**
+1. Create a deployment referencing an image in the private registry `registry.corp.local`
+2. Apply the deployment
+3. Check pod status
+
+**Expected behavior**
+Image pulls successfully and pod starts.
+
+**Actual behavior**
+Pod enters ImagePullBackOff state.
+
+**Logs/Error Messages**
+```
+Failed to pull image "registry.corp.local/app:latest": rpc error: code = Unknown desc = failed to pull and unpack image "registry.corp.local/app:latest": failed to resolve reference "registry.corp.local/app:latest": failed to do request: Head "[https://registry.corp.local/v2/app/manifests/latest](https://registry.corp.local/v2/app/manifests/latest)": x509: certificate signed by unknown authority
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 14: ImagePull x509 Error - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-coreapi"],
+        },
+        {
+            "title": "[TEST] Scenario 15: OAuth Login Timeout Loop",
+            "body": """**Describe the bug**
+Users are unable to log in to the OpenShift Web Console or CLI via the configured Identity Provider (HTPasswd). The login request times out after 60 seconds.
+
+**Version**
+OKD 4.15.0-0.okd-2024-03-15-123456
+
+**Steps to Reproduce**
+1. Navigate to Web Console URL
+2. Click on "HTPasswd" IDP
+3. Enter valid credentials
+4. Wait for redirect
+
+**Expected behavior**
+User is redirected to the dashboard.
+
+**Actual behavior**
+Browser spins for 1 minute and returns a 504 Gateway Timeout or "Internal Server Error".
+
+**Logs/Error Messages**
+```
+I0217 08:25:41.071003 1 login.go:177] Login with provider "htpasswd_myusers" failed: context deadline exceeded
+E0217 08:25:41.071003 1 oauth.go:123] Authentication backend unresponsive
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 15: OAuth Login Timeout - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-coreapi"],
+        },
+        {
+            "title": "[TEST] Scenario 16: Ironic Bare Metal Inspection Failed",
+            "body": """**Describe the bug**
+During the provisioning of a new Bare Metal node, the Ironic Inspector fails to gather hardware details. The BareMetalHost stays in "Inspecting" state until it times out.
+
+**Version**
+OKD 4.16.0-0.okd-2024-06-10-234567
+
+**Steps to Reproduce**
+1. Create a BareMetalHost resource
+2. Enable the host for provisioning
+3. Watch the BMH status
+
+**Expected behavior**
+Host transitions from Inspecting -> Available.
+
+**Actual behavior**
+Host remains in Inspecting state and eventually fails.
+
+**Logs/Error Messages**
+```
+Status: ProvisioningError
+Message: Inspection failed: ironic-inspector: Timeout waiting for inspection data from node 11:22:33:44:55:66
+ironic.conductor.task_manager [-] RPC error NodeLocked: Node d7e2aed8-50a9-4427-baaa-f8f595e2ceb3 is locked by host 192.168.1.5, please retry after the current operation is completed.
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 16: Ironic Inspection Fail - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-installation"],
+        },
+        {
+            "title": "[TEST] Scenario 17: KubeVirt VM Live Migration Failed",
+            "body": """**Describe the bug**
+Live migration of Virtual Machines fails repeatedly between worker nodes. The VirtualMachineInstance report shows that the migration was cancelled due to a timeout copying memory (did not converge).
+
+**Version**
+OKD 4.17.0-0.okd-2024-09-01-345678
+
+**Steps to Reproduce**
+1. Start a VM with heavy memory load (stress-ng)
+2. Initiate a live migration: `virtctl migrate my-vm`
+3. Observe migration status
+
+**Expected behavior**
+VM migrates to the destination node without interruption.
+
+**Actual behavior**
+Migration fails and VM remains on the source node.
+
+**Logs/Error Messages**
+```
+Normal MigrationStarted 1m virt-migration-controller Started migrating VM from worker-01 to worker-03
+Warning MigrationFailed 10s virt-migration-controller Failed migrating VM: migration canceled: memory copy failed to converge within 150s
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 17: KubeVirt Migration Fail - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-coreapi"],
+        },
+        {
+            "title": "[TEST] Scenario 13: vSphere CSI Volume Attachment Failure",
+            "body": """**Describe the bug**
+StatefulSet pods are stuck in ContainerCreating state. The vSphere CSI driver fails to attach the Persistent Volume to the node, reporting that the volume attachment is being deleted or locked.
+
+**Version**
+OKD 4.16.0-0.okd-2024-06-10-234567
+
+**Steps to Reproduce**
+1. Deploy a StatefulSet with 3 replicas using vSphere storage class
+2. Delete one pod to trigger a reschedule
+3. Watch the new pod status
+
+**Expected behavior**
+Volume should detach from the old node and attach to the new node successfully.
+
+**Actual behavior**
+Pod remains in ContainerCreating. Events show FailedAttachVolume.
+
+**Logs/Error Messages**
+```
+Warning FailedAttachVolume 2m (x10 over 5m) attachdetach-controller AttachVolume.Attach failed for volume "pvc-1234-abcd" : volume attachment is being deleted
+Error: fault: "(vim.fault.GenericVmConfigFault) { ... msg = 'The virtual machine is locked by another task.' }"
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 13: vSphere CSI Attachment - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-storage"],
+        },
+        {
+            "title": "[TEST] Scenario 14: Private Registry ImagePullBackOff (x509)",
+            "body": """**Describe the bug**
+Deployments cannot pull images from our internal private registry. Kubelet reports an x509 certificate error, indicating the CA is not trusted by the node.
+
+**Version**
+OKD 4.17.0-0.okd-2024-09-01-345678
+
+**Steps to Reproduce**
+1. Create a deployment referencing an image in the private registry `registry.corp.local`
+2. Apply the deployment
+3. Check pod status
+
+**Expected behavior**
+Image pulls successfully and pod starts.
+
+**Actual behavior**
+Pod enters ImagePullBackOff state.
+
+**Logs/Error Messages**
+```
+Failed to pull image "registry.corp.local/app:latest": rpc error: code = Unknown desc = failed to pull and unpack image "registry.corp.local/app:latest": failed to resolve reference "registry.corp.local/app:latest": failed to do request: Head "[https://registry.corp.local/v2/app/manifests/latest](https://registry.corp.local/v2/app/manifests/latest)": x509: certificate signed by unknown authority
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 14: ImagePull x509 Error - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-coreapi"],
+        },
+        {
+            "title": "[TEST] Scenario 15: OAuth Login Timeout Loop",
+            "body": """**Describe the bug**
+Users are unable to log in to the OpenShift Web Console or CLI via the configured Identity Provider (HTPasswd). The login request times out after 60 seconds.
+
+**Version**
+OKD 4.15.0-0.okd-2024-03-15-123456
+
+**Steps to Reproduce**
+1. Navigate to Web Console URL
+2. Click on "HTPasswd" IDP
+3. Enter valid credentials
+4. Wait for redirect
+
+**Expected behavior**
+User is redirected to the dashboard.
+
+**Actual behavior**
+Browser spins for 1 minute and returns a 504 Gateway Timeout or "Internal Server Error".
+
+**Logs/Error Messages**
+```
+I0217 08:25:41.071003 1 login.go:177] Login with provider "htpasswd_myusers" failed: context deadline exceeded
+E0217 08:25:41.071003 1 oauth.go:123] Authentication backend unresponsive
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 15: OAuth Login Timeout - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-coreapi"],
+        },
+        {
+            "title": "[TEST] Scenario 16: Ironic Bare Metal Inspection Failed",
+            "body": """**Describe the bug**
+During the provisioning of a new Bare Metal node, the Ironic Inspector fails to gather hardware details. The BareMetalHost stays in "Inspecting" state until it times out.
+
+**Version**
+OKD 4.16.0-0.okd-2024-06-10-234567
+
+**Steps to Reproduce**
+1. Create a BareMetalHost resource
+2. Enable the host for provisioning
+3. Watch the BMH status
+
+**Expected behavior**
+Host transitions from Inspecting -> Available.
+
+**Actual behavior**
+Host remains in Inspecting state and eventually fails.
+
+**Logs/Error Messages**
+```
+Status: ProvisioningError
+Message: Inspection failed: ironic-inspector: Timeout waiting for inspection data from node 11:22:33:44:55:66
+ironic.conductor.task_manager [-] RPC error NodeLocked: Node d7e2aed8-50a9-4427-baaa-f8f595e2ceb3 is locked by host 192.168.1.5, please retry after the current operation is completed.
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 16: Ironic Inspection Fail - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-installation"],
+        },
+        {
+            "title": "[TEST] Scenario 17: KubeVirt VM Live Migration Failed",
+            "body": """**Describe the bug**
+Live migration of Virtual Machines fails repeatedly between worker nodes. The VirtualMachineInstance report shows that the migration was cancelled due to a timeout copying memory (did not converge).
+
+**Version**
+OKD 4.17.0-0.okd-2024-09-01-345678
+
+**Steps to Reproduce**
+1. Start a VM with heavy memory load (stress-ng)
+2. Initiate a live migration: `virtctl migrate my-vm`
+3. Observe migration status
+
+**Expected behavior**
+VM migrates to the destination node without interruption.
+
+**Actual behavior**
+Migration fails and VM remains on the source node.
+
+**Logs/Error Messages**
+```
+Normal MigrationStarted 1m virt-migration-controller Started migrating VM from worker-01 to worker-03
+Warning MigrationFailed 10s virt-migration-controller Failed migrating VM: migration canceled: memory copy failed to converge within 150s
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 17: KubeVirt Migration Fail - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-coreapi"],
+        },
+        {
+            "title": "[TEST] Scenario 18: Ironic Node Cleaning Disk Wipe Failure",
+            "body": """**Describe the bug**
+A bare metal node is stuck in the `clean failed` state during reprovisioning. Ironic reports a failure when attempting to securely erase the disk.
+
+**Version**
+OKD 4.16.0-0.okd-2024-06-10-234567
+
+**Steps to Reproduce**
+1. Delete a MachineSet to scale down and trigger node deletion/cleaning
+2. Watch the BareMetalHost status
+3. Observe the node failing to clean
+
+**Expected behavior**
+Node cleans successfully (disk wipe) and becomes Available.
+
+**Actual behavior**
+Node enters `clean failed` state.
+
+**Logs/Error Messages**
+```
+Status: clean failed
+Last Error: Disk erasure failed for node 56055790-ddda-427c-a16a-f10261e52382: shred: /dev/sda: failed to write: Input/output error
+Deploying: False
+Maintenance: True
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 18: Ironic Disk Wipe Fail - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-installation"],
+        },
+        {
+            "title": "[TEST] Scenario 19: RBAC User Forbidden to List Nodes",
+            "body": """**Describe the bug**
+A user with the `view` role is receiving 403 Forbidden errors when attempting to list nodes in the cluster, even though they should have read access.
+
+**Version**
+OKD 4.17.0-0.okd-2024-09-01-345678
+
+**Steps to Reproduce**
+1. Log in as user `dev-user` (bound to `view` cluster role)
+2. Run `oc get nodes`
+
+**Expected behavior**
+User should see a list of nodes.
+
+**Actual behavior**
+Request is denied.
+
+**Logs/Error Messages**
+```
+Error from server (Forbidden): nodes is forbidden: User "dev-user" cannot list resource "nodes" in API group "" at the cluster scope
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 19: RBAC Forbidden List Nodes - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:medium-coreapi"],
+        },
+        {
+            "title": "[TEST] Scenario 20: BareMetalHost BMC Connection Timeout (Redfish)",
+            "body": """**Describe the bug**
+The Metal3 operator has lost connectivity to the BMC of a bare metal host. The host has entered a `RegistrationError` state because Redfish API calls are timing out.
+
+**Version**
+OKD 4.16.0-0.okd-2024-06-10-234567
+
+**Steps to Reproduce**
+1. Inspect BareMetalHost status
+2. Observe `RegistrationError`
+
+**Expected behavior**
+Metal3 should maintain persistent connection to BMC.
+
+**Actual behavior**
+Connection times out repeatedly.
+
+**Logs/Error Messages**
+```
+Status: RegistrationError
+Message: Error: Redfish connection failed for node 56055790-ddda-427c-a16a-f10261e52382: Unable to connect to [https://192.168.1.50/redfish/v1/](https://192.168.1.50/redfish/v1/). Error: HTTPSConnectionPool(host='192.168.1.50', port=443): Max retries exceeded with url: /redfish/v1/ (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f6982f7a080>: Failed to establish a new connection: [Errno 110] ETIMEDOUT',))
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 20: BMC Redfish Timeout - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-installation"],
+        },
+        {
+            "title": "[TEST] Scenario 21: Service Account Token Unauthorized (401)",
+            "body": """**Describe the bug**
+Pods within the `openshift-monitoring` namespace are failing to scrape metrics. The logs indicate that the Service Account token being used is invalid or expired, resulting in 401 Unauthorized errors from the API server.
+
+**Version**
+OKD 4.15.0-0.okd-2024-03-15-123456
+
+**Steps to Reproduce**
+1. Check logs of `prometheus-k8s` pods
+2. Observe scrape failures
+
+**Expected behavior**
+Service Account tokens should be valid and allow metric scraping.
+
+**Actual behavior**
+API rejects requests with 401.
+
+**Logs/Error Messages**
+```
+level=error ts=2024-03-15T12:00:00.000Z caller=klog.go:116 component=k8s_client_runtime func=ErrorDepth msg="Authentication failed: Unauthorized (401): Invalid credentials provided"
+E0315 12:00:00.000000 1 reflector.go:123] k8s.io/client-go/tools/cache/reflector.go:123: Failed to watch *v1.Node: failed to list *v1.Node: Unauthorized
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 21: ServiceAccount Token 401 - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-coreapi"],
+        },
+        {
+            "title": "[TEST] Scenario 22: Ironic Boot Mode Mismatch (UEFI/Legacy)",
+            "body": """**Describe the bug**
+Provisioning of a new worker node fails immediately. The Ironic conductor logs show that the hardware does not support the requested boot mode (UEFI) defined in the BareMetalHost profile.
+
+**Version**
+OKD 4.17.0-0.okd-2024-09-01-345678
+
+**Steps to Reproduce**
+1. Create a BareMetalHost with `bootMode: UEFI`
+2. Trigger provisioning
+3. Watch Ironic conductor logs
+
+**Expected behavior**
+Node should boot in UEFI mode.
+
+**Actual behavior**
+Provisioning aborted due to capability mismatch.
+
+**Logs/Error Messages**
+```
+Error: Hardware does not support the requested boot mode: UEFI
+ironic.drivers.modules.redfish.boot [req-56055790-ddda-427c-a16a-f10261e52382] The requested boot mode uefi is not supported by the node. Supported modes are: [bios]
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 22: Ironic Boot Mode Mismatch - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-installation"],
+        },
+        {
+            "title": "[TEST] Scenario 13: vSphere CSI Volume Attachment Failure",
+            "body": """**Describe the bug**
+StatefulSet pods are stuck in ContainerCreating state. The vSphere CSI driver fails to attach the Persistent Volume to the node, reporting that the volume attachment is being deleted or locked.
+
+**Version**
+OKD 4.16.0-0.okd-2024-06-10-234567
+
+**Steps to Reproduce**
+1. Deploy a StatefulSet with 3 replicas using vSphere storage class
+2. Delete one pod to trigger a reschedule
+3. Watch the new pod status
+
+**Expected behavior**
+Volume should detach from the old node and attach to the new node successfully.
+
+**Actual behavior**
+Pod remains in ContainerCreating. Events show FailedAttachVolume.
+
+**Logs/Error Messages**
+```
+Warning FailedAttachVolume 2m (x10 over 5m) attachdetach-controller AttachVolume.Attach failed for volume "pvc-1234-abcd" : volume attachment is being deleted
+Error: fault: "(vim.fault.GenericVmConfigFault) { ... msg = 'The virtual machine is locked by another task.' }"
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 13: vSphere CSI Attachment - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-storage"],
+        },
+        {
+            "title": "[TEST] Scenario 14: Private Registry ImagePullBackOff (x509)",
+            "body": """**Describe the bug**
+Deployments cannot pull images from our internal private registry. Kubelet reports an x509 certificate error, indicating the CA is not trusted by the node.
+
+**Version**
+OKD 4.17.0-0.okd-2024-09-01-345678
+
+**Steps to Reproduce**
+1. Create a deployment referencing an image in the private registry `registry.corp.local`
+2. Apply the deployment
+3. Check pod status
+
+**Expected behavior**
+Image pulls successfully and pod starts.
+
+**Actual behavior**
+Pod enters ImagePullBackOff state.
+
+**Logs/Error Messages**
+```
+Failed to pull image "registry.corp.local/app:latest": rpc error: code = Unknown desc = failed to pull and unpack image "registry.corp.local/app:latest": failed to resolve reference "registry.corp.local/app:latest": failed to do request: Head "[https://registry.corp.local/v2/app/manifests/latest](https://registry.corp.local/v2/app/manifests/latest)": x509: certificate signed by unknown authority
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 14: ImagePull x509 Error - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-coreapi"],
+        },
+        {
+            "title": "[TEST] Scenario 15: OAuth Login Timeout Loop",
+            "body": """**Describe the bug**
+Users are unable to log in to the OpenShift Web Console or CLI via the configured Identity Provider (HTPasswd). The login request times out after 60 seconds.
+
+**Version**
+OKD 4.15.0-0.okd-2024-03-15-123456
+
+**Steps to Reproduce**
+1. Navigate to Web Console URL
+2. Click on "HTPasswd" IDP
+3. Enter valid credentials
+4. Wait for redirect
+
+**Expected behavior**
+User is redirected to the dashboard.
+
+**Actual behavior**
+Browser spins for 1 minute and returns a 504 Gateway Timeout or "Internal Server Error".
+
+**Logs/Error Messages**
+```
+I0217 08:25:41.071003 1 login.go:177] Login with provider "htpasswd_myusers" failed: context deadline exceeded
+E0217 08:25:41.071003 1 oauth.go:123] Authentication backend unresponsive
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 15: OAuth Login Timeout - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-coreapi"],
+        },
+        {
+            "title": "[TEST] Scenario 16: Ironic Bare Metal Inspection Failed",
+            "body": """**Describe the bug**
+During the provisioning of a new Bare Metal node, the Ironic Inspector fails to gather hardware details. The BareMetalHost stays in "Inspecting" state until it times out.
+
+**Version**
+OKD 4.16.0-0.okd-2024-06-10-234567
+
+**Steps to Reproduce**
+1. Create a BareMetalHost resource
+2. Enable the host for provisioning
+3. Watch the BMH status
+
+**Expected behavior**
+Host transitions from Inspecting -> Available.
+
+**Actual behavior**
+Host remains in Inspecting state and eventually fails.
+
+**Logs/Error Messages**
+```
+Status: ProvisioningError
+Message: Inspection failed: ironic-inspector: Timeout waiting for inspection data from node 11:22:33:44:55:66
+ironic.conductor.task_manager [-] RPC error NodeLocked: Node d7e2aed8-50a9-4427-baaa-f8f595e2ceb3 is locked by host 192.168.1.5, please retry after the current operation is completed.
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 16: Ironic Inspection Fail - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-installation"],
+        },
+        {
+            "title": "[TEST] Scenario 17: KubeVirt VM Live Migration Failed",
+            "body": """**Describe the bug**
+Live migration of Virtual Machines fails repeatedly between worker nodes. The VirtualMachineInstance report shows that the migration was cancelled due to a timeout copying memory (did not converge).
+
+**Version**
+OKD 4.17.0-0.okd-2024-09-01-345678
+
+**Steps to Reproduce**
+1. Start a VM with heavy memory load (stress-ng)
+2. Initiate a live migration: `virtctl migrate my-vm`
+3. Observe migration status
+
+**Expected behavior**
+VM migrates to the destination node without interruption.
+
+**Actual behavior**
+Migration fails and VM remains on the source node.
+
+**Logs/Error Messages**
+```
+Normal MigrationStarted 1m virt-migration-controller Started migrating VM from worker-01 to worker-03
+Warning MigrationFailed 10s virt-migration-controller Failed migrating VM: migration canceled: memory copy failed to converge within 150s
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 17: KubeVirt Migration Fail - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-coreapi"],
+        },
+        {
+            "title": "[TEST] Scenario 18: Ironic Node Cleaning Disk Wipe Failure",
+            "body": """**Describe the bug**
+A bare metal node is stuck in the `clean failed` state during reprovisioning. Ironic reports a failure when attempting to securely erase the disk.
+
+**Version**
+OKD 4.16.0-0.okd-2024-06-10-234567
+
+**Steps to Reproduce**
+1. Delete a MachineSet to scale down and trigger node deletion/cleaning
+2. Watch the BareMetalHost status
+3. Observe the node failing to clean
+
+**Expected behavior**
+Node cleans successfully (disk wipe) and becomes Available.
+
+**Actual behavior**
+Node enters `clean failed` state.
+
+**Logs/Error Messages**
+```
+Status: clean failed
+Last Error: Disk erasure failed for node 56055790-ddda-427c-a16a-f10261e52382: shred: /dev/sda: failed to write: Input/output error
+Deploying: False
+Maintenance: True
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 18: Ironic Disk Wipe Fail - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-installation"],
+        },
+        {
+            "title": "[TEST] Scenario 19: RBAC User Forbidden to List Nodes",
+            "body": """**Describe the bug**
+A user with the `view` role is receiving 403 Forbidden errors when attempting to list nodes in the cluster, even though they should have read access.
+
+**Version**
+OKD 4.17.0-0.okd-2024-09-01-345678
+
+**Steps to Reproduce**
+1. Log in as user `dev-user` (bound to `view` cluster role)
+2. Run `oc get nodes`
+
+**Expected behavior**
+User should see a list of nodes.
+
+**Actual behavior**
+Request is denied.
+
+**Logs/Error Messages**
+```
+Error from server (Forbidden): nodes is forbidden: User "dev-user" cannot list resource "nodes" in API group "" at the cluster scope
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 19: RBAC Forbidden List Nodes - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:medium-coreapi"],
+        },
+        {
+            "title": "[TEST] Scenario 20: BareMetalHost BMC Connection Timeout (Redfish)",
+            "body": """**Describe the bug**
+The Metal3 operator has lost connectivity to the BMC of a bare metal host. The host has entered a `RegistrationError` state because Redfish API calls are timing out.
+
+**Version**
+OKD 4.16.0-0.okd-2024-06-10-234567
+
+**Steps to Reproduce**
+1. Inspect BareMetalHost status
+2. Observe `RegistrationError`
+
+**Expected behavior**
+Metal3 should maintain persistent connection to BMC.
+
+**Actual behavior**
+Connection times out repeatedly.
+
+**Logs/Error Messages**
+```
+Status: RegistrationError
+Message: Error: Redfish connection failed for node 56055790-ddda-427c-a16a-f10261e52382: Unable to connect to [https://192.168.1.50/redfish/v1/](https://192.168.1.50/redfish/v1/). Error: HTTPSConnectionPool(host='192.168.1.50', port=443): Max retries exceeded with url: /redfish/v1/ (Caused by NewConnectionError('<urllib3.connection.HTTPSConnection object at 0x7f6982f7a080>: Failed to establish a new connection: [Errno 110] ETIMEDOUT',))
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 20: BMC Redfish Timeout - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-installation"],
+        },
+        {
+            "title": "[TEST] Scenario 21: Service Account Token Unauthorized (401)",
+            "body": """**Describe the bug**
+Pods within the `openshift-monitoring` namespace are failing to scrape metrics. The logs indicate that the Service Account token being used is invalid or expired, resulting in 401 Unauthorized errors from the API server.
+
+**Version**
+OKD 4.15.0-0.okd-2024-03-15-123456
+
+**Steps to Reproduce**
+1. Check logs of `prometheus-k8s` pods
+2. Observe scrape failures
+
+**Expected behavior**
+Service Account tokens should be valid and allow metric scraping.
+
+**Actual behavior**
+API rejects requests with 401.
+
+**Logs/Error Messages**
+```
+level=error ts=2024-03-15T12:00:00.000Z caller=klog.go:116 component=k8s_client_runtime func=ErrorDepth msg="Authentication failed: Unauthorized (401): Invalid credentials provided"
+E0315 12:00:00.000000 1 reflector.go:123] k8s.io/client-go/tools/cache/reflector.go:123: Failed to watch *v1.Node: failed to list *v1.Node: Unauthorized
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 21: ServiceAccount Token 401 - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-coreapi"],
+        },
+        {
+            "title": "[TEST] Scenario 22: Ironic Boot Mode Mismatch (UEFI/Legacy)",
+            "body": """**Describe the bug**
+Provisioning of a new worker node fails immediately. The Ironic conductor logs show that the hardware does not support the requested boot mode (UEFI) defined in the BareMetalHost profile.
+
+**Version**
+OKD 4.17.0-0.okd-2024-09-01-345678
+
+**Steps to Reproduce**
+1. Create a BareMetalHost with `bootMode: UEFI`
+2. Trigger provisioning
+3. Watch Ironic conductor logs
+
+**Expected behavior**
+Node should boot in UEFI mode.
+
+**Actual behavior**
+Provisioning aborted due to capability mismatch.
+
+**Logs/Error Messages**
+```
+Error: Hardware does not support the requested boot mode: UEFI
+ironic.drivers.modules.redfish.boot [req-56055790-ddda-427c-a16a-f10261e52382] The requested boot mode uefi is not supported by the node. Supported modes are: [bios]
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 22: Ironic Boot Mode Mismatch - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-installation"],
+        },
+        {
+            "title": "[TEST] Scenario 23: API Server High Latency Timeout",
+            "body": """**Describe the bug**
+Intermittent timeouts when running `oc get pods` or other CLI commands. API server logs show frequent "context deadline exceeded" errors when communicating with etcd.
+
+**Version**
+OKD 4.16.0-0.okd-2024-06-10-234567
+
+**Steps to Reproduce**
+1. Run a loop of `oc get pods -A`
+2. Observe 20-30% failure rate with "Server Timeout"
+
+**Expected behavior**
+API requests should respond consistently.
+
+**Actual behavior**
+Random timeouts and slow response times.
+
+**Logs/Error Messages**
+```
+E0410 14:22:00.123456 etcd3.go:123] "etcdserver: request timed out"
+W0410 14:22:01.123456 dispatcher.go:123] Failed calling webhook, failing open: context deadline exceeded
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 23: API Server Timeout - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-coreapi"],
+        },
+        {
+            "title": "[TEST] Scenario 24: CoreDNS Lookup Failure",
+            "body": """**Describe the bug**
+Pods in the cluster are failing to resolve external domains like `google.com`. Internal service discovery works intermittently. CoreDNS logs show i/o timeouts.
+
+**Version**
+OKD 4.17.0-0.okd-2024-09-01-345678
+
+**Steps to Reproduce**
+1. `oc rsh` into a debug pod
+2. Run `nslookup google.com`
+
+**Expected behavior**
+DNS resolution returns an IP address.
+
+**Actual behavior**
+Command times out: `;; connection timed out; no servers could be reached`
+
+**Logs/Error Messages**
+```
+[ERROR] plugin/errors: 2 google.com. A: read udp 10.129.2.15:43542->8.8.8.8:53: i/o timeout
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 24: CoreDNS Failure - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:high-networking"],
+        },
+        {
+            "title": "[TEST] Scenario 25: NFS PVC Permission Denied",
+            "body": """**Describe the bug**
+Pods referencing an NFS-backed Persistent Volume Claim (PVC) fail to start. The logs indicate "Permission denied" when attempting to write to the mount path, likely due to UID/GID mismatch.
+
+**Version**
+OKD 4.15.0-0.okd-2024-03-15-123456
+
+**Steps to Reproduce**
+1. Create a PVC using `nfs-client` storage class
+2. Mount it to a pod running as non-root
+3. Pod fails to write data
+
+**Expected behavior**
+Pod should be able to write to the volume.
+
+**Actual behavior**
+Write operation fails.
+
+**Logs/Error Messages**
+```
+touch: cannot touch '/mnt/data/testfile': Permission denied
+Events: MountVolume.SetUp succeeded for volume "pvc-nfs-123"
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 25: NFS Permission Denied - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:medium-storage"],
+        },
+        {
+            "title": "[TEST] Scenario 26: WebConsole Topology View Crash",
+            "body": """**Describe the bug**
+Accessing the "Topology" view in the Developer perspective causes the Web Console to crash and display a white screen. The issue seems specific to projects with a large number of resources.
+
+**Version**
+OKD 4.16.0-0.okd-2024-06-10-234567
+
+**Steps to Reproduce**
+1. Log in to Web Console
+2. Switch to Developer Perspective
+3. Click "Topology"
+4. Browser tab freezes/crashes
+
+**Expected behavior**
+Topology graph renders successfully.
+
+**Actual behavior**
+White screen or "Aw Snap" browser error.
+
+**Logs/Error Messages**
+```
+Uncaught TypeError: Cannot read properties of undefined (reading 'metadata')
+    at TopologyGraph.js:452
+    at render (app-bundle.js:12300)
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 26: Topology Crash - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:medium-webconsole"],
+        },
+        {
+            "title": "[TEST] Scenario 27: Broken Link in Documentation",
+            "body": """**Describe the bug**
+The link to "AWS Prerequisites" in the 4.17 Installation documentation returns a 404 Not Found error. Users are unable to access critical cloud provider setup instructions.
+
+**Version**
+OKD 4.17 Documentation
+
+**Steps to Reproduce**
+1. Go to https://docs.okd.io/4.17/installing/installing_aws/installing-aws-account.html
+2. Click "Next: Configuring IAM"
+
+**Expected behavior**
+User navigates to the IAM configuration page.
+
+**Actual behavior**
+404 Page Not Found.
+
+**Logs/Error Messages**
+```
+404 Not Found
+The requested URL /4.17/installing/installing_aws/configuring-iam-aws.html was not found on this server.
+```""",
+            "labels": ["kind/bug"],
+            "scenario": "Scenario 27: Docs Broken Link - Ready for Review",
+            "is_positive": True,
+            "expected_assessment": "Ready for Review",
+            "expected_labels": ["kind/bug", "ai:bug-triage:low-documentation"],
+        },
+
     ]
     return tests
 
